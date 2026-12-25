@@ -1,0 +1,188 @@
+title: "headphones"
+devices:
+  samplerate: 48000
+  chunksize: 512
+  enable_rate_adjust: true
+  volume_ramp_time: 30
+  capture:
+    type: CoreAudio
+    channels: 2
+    device: "BlackHole 2ch"
+  playback:
+    type: CoreAudio
+    channels: 2
+    device: "CalDigit TS4 Audio - Front"
+filters:
+  preamp:
+    type: Gain
+    parameters:
+      gain: -4.2
+  L01:
+    type: Biquad
+    parameters:
+      type: Lowshelf
+      freq: 105.0
+      gain: -3.3
+      q: 0.7
+  L02:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 221.0
+      gain: 4.0
+      q: 2.08
+  L03:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 142.0
+      gain: -4.2
+      q: 3.61
+  L04:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 6113.0
+      gain: -8.3
+      q: 1.22
+  L05:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 3884.0
+      gain: 6.9
+      q: 1.43
+  L06:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 10000.0
+      gain: -5.0
+      q: 0.7
+  L07:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 87.0
+      gain: 4.1
+      q: 3.59
+  L08:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 43.0
+      gain: -1.4
+      q: 1.19
+  L09:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 115.0
+      gain: -2.1
+      q: 4.78
+  L10:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 72.0
+      gain: 1.2
+      q: 2.89
+  R01:
+    type: Biquad
+    parameters:
+      type: Lowshelf
+      freq: 105.0
+      gain: -3.3
+      q: 0.7
+  R02:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 221.0
+      gain: 4.0
+      q: 2.08
+  R03:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 142.0
+      gain: -4.2
+      q: 3.61
+  R04:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 6113.0
+      gain: -8.3
+      q: 1.22
+  R05:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 3884.0
+      gain: 6.9
+      q: 1.43
+  R06:
+    type: Biquad
+    parameters:
+      type: Highshelf
+      freq: 10000.0
+      gain: -5.0
+      q: 0.7
+  R07:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 87.0
+      gain: 4.1
+      q: 3.59
+  R08:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 43.0
+      gain: -1.4
+      q: 1.19
+  R09:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 115.0
+      gain: -2.1
+      q: 4.78
+  R10:
+    type: Biquad
+    parameters:
+      type: Peaking
+      freq: 72.0
+      gain: 1.2
+      q: 2.89
+pipeline:
+  - type: Filter
+    channels: [0]
+    names:
+      - preamp
+      - L01
+      - L02
+      - L03
+      - L04
+      - L05
+      - L06
+      - L07
+      - L08
+      - L09
+      - L10
+  - type: Filter
+    channels: [1]
+    names:
+      - preamp
+      - R01
+      - R02
+      - R03
+      - R04
+      - R05
+      - R06
+      - R07
+      - R08
+      - R09
+      - R10
