@@ -28,7 +28,7 @@ CHUNKSIZE = 512
 BLACKHOLE = "BlackHole 2ch"
 SWITCHAUDIO = shutil.which("SwitchAudioSource") or "/opt/homebrew/bin/SwitchAudioSource"
 FALLBACK = "MacBook Pro Speakers"   # used when a device is unplugged
-HEADROOM_DB = 12                    # how much louder the volume keys can go after switching
+HEADROOM_DB = {"speakers": 24, "headphones": 18}   # how much louder the volume keys can go after switching
 # =================================
 
 HOME = os.path.expanduser("~/camilladsp")
@@ -43,6 +43,7 @@ AUDIO = os.path.join(HOME, "eqaudio")
 OFFFLAG = os.path.join(HOME, "off.flag")            # EQ deliberately off
 FALLFLAG = os.path.join(HOME, "fallback.flag")      # on MacBook speakers because device was unplugged
 RAISED = os.path.join(HOME, "raised.json")          # devices whose own volume is raised for headroom
+LEVEL = os.path.join(HOME, "level.json")             # volume the active device was raised to
 WLABEL = "local.camilladsp.guard"
 def camilla_args(): return [CAMILLA, "-p", "1234", "-a", "127.0.0.1", "-l", "warn", ACTIVE]
 WPLIST = os.path.expanduser(f"~/Library/LaunchAgents/{WLABEL}.plist")
@@ -167,7 +168,7 @@ def flag(path, on):
 
 # ---------- volume ----------
 # While EQ is on, the Mac volume keys move BlackHole's volume. The real device is raised
-# by HEADROOM_DB and BlackHole lowered to match, so loudness stays the same but can go up.
+# by its HEADROOM_DB and BlackHole lowered to match, so loudness stays the same but can go up.
 def get_db(name):
     r = run([AUDIO, "get", name])
     return float(r.stdout) if r.returncode == 0 else None
@@ -187,10 +188,10 @@ def settle_volumes():
         else: set_db(name, min(0.0, own + cut)); del d[name]
     save_raised(d)
 
-def raise_volume(name):
+def raise_volume(name, headroom):
     level = get_db(name)
     if level is None: set_db(BLACKHOLE, -12.0); return   # device has no volume control
-    level = min(0.0, level); up = min(0.0, level + HEADROOM_DB)
+    level = min(0.0, level); up = min(0.0, level + headroom)
     set_db(BLACKHOLE, level - up)
     d = raised(); d[name] = None; save_raised(d)
     return up
@@ -257,11 +258,11 @@ def activate(prof, flat=False):
     if not start_engine():
         stop_engine(); set_mac_output(dev); flag(OFFFLAG, True); flag(FALLFLAG, False)
         die(f"EQ could not start. Using {prof} without EQ.\nSee {LOG}")
-    up = raise_volume(dev)
+    up = raise_volume(dev, HEADROOM_DB[prof])
     if not set_mac_output(BLACKHOLE):
         settle_volumes(); stop_engine(); set_mac_output(dev); flag(OFFFLAG, True)
         die(f"could not switch the Mac output. Using {prof} without EQ.")
-    if up is not None: set_db(dev, up)
+    if up is not None: set_db(dev, up); open(LEVEL, "w").write(json.dumps([dev, up]))
     flag(OFFFLAG, False); flag(FALLFLAG, False)
     print(f"{prof}: {'no EQ' if flat else 'EQ on'}. Output: {dev}")
     speak(f"{prof}, {'flat' if flat else 'EQ on'}")
@@ -291,7 +292,13 @@ def cmd_off(mac=False):
 def cmd_on():
     p, m = state(); activate(p, flat=(m == "flat"))
 
-def cmd_guard():
+def restore_level(dev):
+    """After login a USB device may not really be at the volume macOS shows. Set it again."""
+    try: name, up = json.load(open(LEVEL))
+    except Exception: return
+    if name == dev and dev in raised(): set_db(dev, up - 3); set_db(dev, up)
+
+def cmd_guard(start=False):
     """Run by the login watcher when audio devices or the Mac output change."""
     global SAY
     SAY = True
@@ -310,7 +317,9 @@ def cmd_guard():
                 print(f"{p} unplugged, moved to {target}"); speak(f"{p} disconnected. Using MacBook speakers")
             return
         for _ in range(10):
-            if engine_state() == "Running": return
+            if engine_state() == "Running":
+                if start: restore_level(dev)
+                return
             time.sleep(0.3)
         activate(p, flat=(m == "flat"))
     elif os.path.exists(FALLFLAG):
@@ -363,7 +372,7 @@ def main():
     elif c == "build": cmd_build(a[1:])
     elif c == "off": cmd_off()
     elif c == "mac": cmd_off(mac=True)
-    elif c == "guard": cmd_guard()
+    elif c == "guard": cmd_guard(start="start" in a)
     elif c == "on": cmd_on()
     elif c == "install": cmd_install()
     elif c == "status": cmd_status()

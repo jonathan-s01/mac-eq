@@ -2,7 +2,7 @@
    Build: clang -O2 -o eqaudio eqaudio.c -framework CoreAudio -framework CoreFoundation
    eqaudio get NAME        print output volume in dB
    eqaudio setdb NAME DB   set output volume in dB and unmute
-   eqaudio watch EQPATH    run "EQPATH guard" whenever devices or the default output change */
+   eqaudio watch EQPATH    run "EQPATH guard start" once, then "EQPATH guard" whenever devices or the default output change */
 #include <CoreAudio/CoreAudio.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdio.h>
@@ -28,9 +28,9 @@ static AudioDeviceID find(const char *name) {
     }
     free(d); return r;
 }
-static const char *eqpath; static CFRunLoopTimerRef timer;
+static const char *eqpath; static int started; static CFRunLoopTimerRef timer;
 static void fire(CFRunLoopTimerRef t, void *i) {
-    char *av[] = {(char *)eqpath, "guard", NULL}; pid_t p; int st;
+    char *av[] = {(char *)eqpath, "guard", started ? NULL : "start", NULL}; started = 1; pid_t p; int st;
     if (!posix_spawn(&p, eqpath, NULL, NULL, av, environ)) waitpid(p, &st, 0);
 }
 static OSStatus changed(AudioObjectID o, UInt32 n, const AudioObjectPropertyAddress *a, void *c) {
